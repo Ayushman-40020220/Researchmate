@@ -1,0 +1,21 @@
+# Render API service. Supply DATABASE_URL and CORS_ORIGINS in the dashboard.
+# Before production uploads, attach persistent storage and set UPLOAD_DIR to its mount path.
+services:
+  - type: web
+    name: researchmate-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: UPLOAD_DIR
+        sync: false

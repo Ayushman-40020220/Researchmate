@@ -1,4 +1,4 @@
-import { BookOpenCheck, FileSearch, Files, LayoutDashboard, Library, Settings, Upload } from 'lucide-react'
+import { ArrowUpRight, BookOpenCheck, FileSearch, Files, LayoutDashboard, Library, LogOut, Search, ShieldCheck, Sparkles, Upload } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import axios from 'axios'
@@ -6,12 +6,6 @@ import axios from 'axios'
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api' })
 api.interceptors.request.use(config => { const token = localStorage.getItem('token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config })
 api.interceptors.response.use(response => response, error => { if (error.response?.status === 401 && localStorage.getItem('token')) { localStorage.removeItem('token'); if (location.pathname !== '/login') location.assign('/login') } return Promise.reject(error) })
-
-const nav = [
-  ["Overview", "/", LayoutDashboard], ["My library", "/library", Library],
-  ["Upload papers", "/upload", Upload], ["Semantic search", "/search", FileSearch],
-  ["Literature review", "/review", Files], ["Assistant", "/assistant", BookOpenCheck],
-]
 
 function saveBlob(data, filename) { const url=URL.createObjectURL(data); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url) }
 
@@ -28,7 +22,48 @@ function Dashboard() {
   return <><div className="dash-greeting"><div><p className="eyebrow">YOUR RESEARCH WORKSPACE</p><h1>A clearer way to do research.</h1><p className="muted">Keep your sources close, find useful evidence, and bring your reading together.</p></div><Link className="button" to="/upload"><Upload size={17}/> Add a paper</Link></div><section className="stats"><article><span><Library size={16}/> Research papers</span><strong>{papers?.length ?? '—'}</strong><small>Sources in your library</small></article><article><span><Files size={16}/> Collections</span><strong>{collections?.length ?? '—'}</strong><small>Groups for your research topics</small></article><article><span><FileSearch size={16}/> Comparisons</span><strong>{comparisons?.length ?? '—'}</strong><small>Saved paper comparisons</small></article></section><section className="dashboard-grid"><div className="welcome"><div className="welcome-icon"><BookOpenCheck size={24}/></div><div><p className="eyebrow">GET STARTED</p><h2>{papers?.length ? `You have ${papers.length} paper${papers.length===1?'':'s'} ready` : 'Start with your first paper'}</h2><p>Upload a paper to extract its text and metadata. Then search across your sources and build an evidence-based literature review.</p><Link to="/upload">Upload a paper <span>→</span></Link></div></div><aside className="next-steps"><p className="eyebrow">YOUR WORKFLOW</p><h2>From paper to insight</h2><div className="step"><span>01</span><div><b>Build your library</b><small>Upload and organize research papers</small></div></div><div className="step"><span>02</span><div><b>Find the evidence</b><small>Search ideas across your sources</small></div></div><div className="step"><span>03</span><div><b>Connect your findings</b><small>Compare studies and draft a review</small></div></div></aside></section></>
 }
 
-function AuthPage({register=false}) { const [form,setForm]=useState({email:'',password:'',full_name:''});const [error,setError]=useState('');const navigate=useNavigate();async function submit(e){e.preventDefault();try{const {data}=await api.post(`/auth/${register?'register':'login'}`,form);localStorage.setItem('token',data.access_token);navigate('/')}catch(err){setError(err.response?.data?.detail||'Could not connect to the API')}}return <div className="auth-card"><p className="eyebrow">RESEARCHMATE ACCOUNT</p><h1>{register?'Create your account':'Welcome back'}</h1><p className="muted">Your papers stay private to your account.</p><form onSubmit={submit}>{register&&<label>Full name<input required value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/></label>}<label>Email<input type="email" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>Password<input type="password" minLength="8" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>{error&&<p className="error">{error}</p>}<button className="button">{register?'Create account':'Sign in'}</button></form><p className="muted">{register?'Already registered?':'New to ResearchMate?'} <Link to={register?'/login':'/register'}>{register?'Sign in':'Create an account'}</Link></p></div> }
+function AuthPage({register=false}) {
+  const [form,setForm]=useState({email:'',password:'',full_name:''});
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const navigate=useNavigate();
+  async function submit(e){
+    e.preventDefault();setError('');setBusy(true);
+    try{const {data}=await api.post(`/auth/${register?'register':'login'}`,form);localStorage.setItem('token',data.access_token);navigate('/')}
+    catch(err){setError(err.response?.data?.detail||'We couldn’t connect right now. Check your connection and try again.')}
+    finally{setBusy(false)}
+  }
+  return <main className="auth-page">
+    <section className="auth-story">
+      <Link to="/register" className="brand auth-brand"><span className="brand-mark"><BookOpenCheck size={19}/></span><span>Research<span className="brand-light">Mate</span></span></Link>
+      <div className="story-copy"><p className="eyebrow">A HOME FOR YOUR RESEARCH</p><h2>Think clearly.<br/><em>Find the thread.</em></h2><p>Bring your papers, notes, and questions into one thoughtful workspace.</p></div>
+      <div className="research-preview" aria-label="ResearchMate library preview">
+        <div className="preview-heading"><span><i/> YOUR LIBRARY</span><span className="preview-count">03 SOURCES</span></div>
+        <div className="preview-paper"><span className="paper-icon"><Files size={17}/></span><div><b>Mapping the evidence</b><small>Journal article · 2024</small></div><span className="paper-type">PDF</span></div>
+        <div className="preview-paper"><span className="paper-icon lavender"><FileSearch size={17}/></span><div><b>Methods and measures</b><small>Conference paper · 2023</small></div><span className="paper-type">PDF</span></div>
+        <div className="preview-insight"><Sparkles size={15}/><span>Find connections across your sources.</span><ArrowUpRight size={15}/></div>
+      </div>
+      <p className="story-footer"><ShieldCheck size={15}/> Your library is private to your account.</p>
+    </section>
+    <section className="auth-main">
+      <div className="auth-card">
+        <div className="auth-kicker"><span className="auth-kicker-icon"><Sparkles size={15}/></span>{register?'START YOUR WORKSPACE':'GOOD TO HAVE YOU BACK'}</div>
+        <h1>{register?'Create your account':'Welcome back'}</h1>
+        <p className="auth-subtitle">{register?'A quieter place to organize your research.':'Pick up where your research left off.'}</p>
+        <form onSubmit={submit}>
+          {register&&<label>Full name<input autoComplete="name" placeholder="Your name" required value={form.full_name} onChange={e=>setForm({...form,full_name:e.target.value})}/></label>}
+          <label>Email address<input autoComplete="email" type="email" placeholder="you@example.com" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
+          <label>Password<input autoComplete={register?'new-password':'current-password'} type="password" minLength="8" placeholder="At least 8 characters" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>
+          {error&&<p className="error" role="alert">{error}</p>}
+          <button className="button auth-submit" disabled={busy}>{busy?<><span className="button-spinner"/>Please wait…</>:register?'Create account':'Sign in'}<ArrowUpRight size={16}/></button>
+        </form>
+        <p className="auth-switch">{register?'Already have an account?':'New to ResearchMate?'} <Link to={register?'/login':'/register'}>{register?'Sign in':'Create an account'}</Link></p>
+        <p className="auth-privacy"><ShieldCheck size={14}/> Your papers stay private to your account.</p>
+      </div>
+      <span className="auth-copyright">RESEARCHMATE <span>·</span> YOUR ACADEMIC WORKSPACE</span>
+    </section>
+  </main>
+}
 
 function LibraryPage(){const [papers,setPapers]=useState([]),[categories,setCategories]=useState([]),[q,setQ]=useState(''),[newCategory,setNewCategory]=useState(''),[error,setError]=useState('');async function load(){try{const [p,c]=await Promise.all([api.get('/papers',{params:{q:q||undefined}}),api.get('/categories')]);setPapers(p.data);setCategories(c.data);setError('')}catch(e){setError(e.response?.data?.detail||'Unable to load your library')}}useEffect(()=>{load()},[]);async function addCategory(e){e.preventDefault();try{await api.post('/categories',{name:newCategory});setNewCategory('');load()}catch(e){setError(e.response?.data?.detail||'Could not create category')}}return <><div className="page-heading"><div><p className="eyebrow">YOUR SOURCES</p><h1>Research library</h1><p className="muted">Search, categorize, download, and manage your uploaded papers.</p></div><Link className="button" to="/upload"><Upload size={17}/> Upload PDF</Link></div><div className="toolbar"><input placeholder="Search titles and abstracts…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&load()}/><button className="button" onClick={load}>Search</button></div><form className="category-create" onSubmit={addCategory}><input aria-label="New category name" placeholder="Create a category" value={newCategory} onChange={e=>setNewCategory(e.target.value)} required/><button className="button secondary">Add category</button></form>{error&&<p className="error">{error}</p>}<div className="paper-list">{papers.map(p=><article className="paper-row" key={p.id}><div className="paper-info"><h2>{p.title}</h2><p>{p.authors?.join(', ')||'Authors not detected'} {p.publication_year&&`· ${p.publication_year}`}</p>{p.abstract&&<p className="abstract">{p.abstract}</p>}<div className="paper-categories">{categories.filter(c=>c.paper_ids.includes(p.id)).map(c=><span key={c.id}>{c.name}<button aria-label={`Remove ${c.name}`} onClick={async()=>{await api.delete(`/papers/${p.id}/categories/${c.id}`);load()}}>×</button></span>)}<select value="" aria-label={`Categorize ${p.title}`} onChange={async e=>{if(e.target.value){await api.put(`/papers/${p.id}/categories/${e.target.value}`);load()}}}><option value="">Add category…</option>{categories.filter(c=>!c.paper_ids.includes(p.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div><PaperMetadataForm paper={p} onSaved={load}/><PaperReferences paper={p}/></div><div className="paper-actions"><button onClick={async()=>{try{const {data}=await api.get(`/papers/${p.id}/download`,{responseType:'blob'});saveBlob(data,`${p.title}.pdf`)}catch(e){setError('Could not download this PDF')}}}>Download</button><button onClick={async()=>{if(confirm('Delete this paper and its extracted data?')){await api.delete(`/papers/${p.id}`);load()}}}>Delete</button></div></article>)}{!papers.length&&!error&&<div className="welcome"><div><h2>No papers yet</h2><p>Upload a PDF to begin building your library.</p><Link to="/upload">Upload a paper →</Link></div></div>}</div></>}
 
@@ -37,6 +72,33 @@ function UploadPage(){const [file,setFile]=useState(null),[busy,setBusy]=useStat
 function ResearchTool({kind}) {const [papers,setPapers]=useState([]),[selected,setSelected]=useState([]),[query,setQuery]=useState(''),[result,setResult]=useState(null),[error,setError]=useState('');useEffect(()=>{api.get('/papers').then(r=>setPapers(r.data)).catch(()=>{})},[]);const titles={search:'Search your papers',assistant:'Research assistant',compare:'Compare papers',review:'Literature review'};async function run(){setError('');try{const path=kind==='search'?'/search/semantic':kind==='assistant'?'/assistant/chat':kind==='compare'?'/comparisons':'/literature-review';const body=['search','assistant'].includes(kind)?{query,paper_ids:selected.length?selected:null}:{paper_ids:selected};const {data}=await api.post(path,body);setResult(data)}catch(e){setError(e.response?.data?.detail||'Request failed')}}async function exportReview(){try{const {data}=await api.post('/literature-review/export',{paper_ids:selected},{responseType:'blob'});saveBlob(data,'literature-review.csv')}catch(e){setError('Could not export the review')}}async function exportComparison(){try{const {data}=await api.get(`/comparisons/${result.id}/export`,{responseType:'blob'});saveBlob(data,'paper-comparison.csv')}catch(e){setError('Could not export the comparison')}}const rows=result?.results||result?.sources||result?.matrix||result?.rows||[];return <><p className="eyebrow">RESEARCH TOOLS</p><h1>{titles[kind]}</h1><p className="muted">Choose papers from your private library. Results use text and metadata extracted from your uploaded sources.</p><section className="tool-panel"><label>Select papers<select multiple value={selected} onChange={e=>setSelected([...e.target.selectedOptions].map(o=>o.value))}>{papers.map(p=><option value={p.id} key={p.id}>{p.title}</option>)}</select></label>{['search','assistant'].includes(kind)&&<label>Your question or search terms<textarea value={query} onChange={e=>setQuery(e.target.value)} placeholder="e.g. What datasets were used?"/></label>}<button className="button" onClick={run} disabled={!papers.length||(['search','assistant'].includes(kind)&&query.length<2)||(['compare','review'].includes(kind)&&selected.length<(kind==='compare'?2:1))}>{kind==='compare'?'Compare selected papers':kind==='review'?'Build review table':'Find evidence'}</button>{!papers.length&&<p className="muted">Upload papers to use this tool.</p>}</section>{error&&<p className="error">{error}</p>}{result&&<section className="results"><div className="results-heading"><h2>{result.mode||'Results'}</h2>{kind==='review'&&<button className="button secondary" onClick={exportReview}>Export review CSV</button>}{kind==='compare'&&result.id&&<button className="button secondary" onClick={exportComparison}>Export comparison CSV</button>}</div>{result.notice&&<p className="muted result-notice">{result.notice}</p>}{result.answer&&<p>{result.answer}</p>}{rows.map((row,i)=><article className="result-card" key={i}><h3>{row.title||row.passage?.slice(0,100)||`Source ${i+1}`}</h3>{row.passage&&<blockquote>{row.passage}</blockquote>}{row.page&&<small>Page {row.page} · Relevance {row.score}</small>}{['authors','year','objective','methodology','dataset','results','limitations','research_gap'].filter(k=>row[k]).map(k=><p className="result-field" key={k}><b>{k.replace('_',' ')}:</b> {row[k]}</p>)}{row.evidence?.map((e,j)=><blockquote key={j}><b>{e.field} · page {e.page??'unknown'}</b><br/>{e.passage}</blockquote>)}</article>)}</section>}</>}
 
 function App() {
-  const token=localStorage.getItem('token');return <Routes><Route path="/login" element={<AuthPage/>}/><Route path="/register" element={<AuthPage register/>}/><Route path="*" element={token?<div className="shell"><aside className="sidebar"><Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={20}/></span><span>Research<span className="brand-light">Mate</span><small>ACADEMIC WORKSPACE</small></span></Link><p className="nav-label">WORKSPACE</p><nav>{nav.map(([label, path, Icon]) => <NavLink key={path} to={path} end={path === '/'} className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}><Icon size={18}/>{label}</NavLink>)}<NavLink className="nav-item" to="/collections"><Library size={18}/>Collections</NavLink><NavLink className="nav-item" to="/compare"><Files size={18}/>Compare papers</NavLink><NavLink className="nav-item" to="/references"><BookOpenCheck size={18}/>Citations</NavLink></nav><div className="sidebar-bottom"><button className="nav-item" onClick={()=>{localStorage.removeItem('token');location.href='/login'}}>Sign out</button></div></aside><main className="main"><header className="topbar"><span>ResearchMate <b>/ Workspace</b></span><span className="topbar-note"><i/> Your private research space</span></header><div className="content"><Routes><Route path="/" element={<Dashboard/>}/><Route path="/library" element={<LibraryPage/>}/><Route path="/collections" element={<CollectionsPage/>}/><Route path="/upload" element={<UploadPage/>}/><Route path="/search" element={<ResearchTool kind="search"/>}/><Route path="/assistant" element={<ResearchTool kind="assistant"/>}/><Route path="/compare" element={<ResearchTool kind="compare"/>}/><Route path="/review" element={<ResearchTool kind="review"/>}/><Route path="/references" element={<CitationsPage/>}/><Route path="*" element={<Dashboard/>}/></Routes></div></main></div>:<AuthPage/>}/></Routes>
+  const token=localStorage.getItem('token');
+  const itemClass=({isActive})=>`nav-item ${isActive?'active':''}`;
+  const signOut=()=>{localStorage.removeItem('token');location.href='/login'};
+  return <Routes>
+    <Route path="/login" element={<AuthPage/>}/>
+    <Route path="/register" element={<AuthPage register/>}/>
+    <Route path="*" element={token?<div className="shell">
+      <aside className="sidebar">
+        <Link to="/" className="brand"><span className="brand-mark"><BookOpenCheck size={20}/></span><span>Research<span className="brand-light">Mate</span><small>ACADEMIC WORKSPACE</small></span></Link>
+        <div className="sidebar-navigation">
+          <p className="nav-label">OVERVIEW</p>
+          <nav><NavLink to="/" end className={itemClass}><LayoutDashboard size={17}/>Overview</NavLink></nav>
+          <p className="nav-label">YOUR LIBRARY</p>
+          <nav><NavLink to="/library" className={itemClass}><Library size={17}/>My library</NavLink><NavLink to="/upload" className={itemClass}><Upload size={17}/>Upload papers</NavLink><NavLink to="/collections" className={itemClass}><Files size={17}/>Collections</NavLink></nav>
+          <p className="nav-label">RESEARCH TOOLS</p>
+          <nav><NavLink to="/search" className={itemClass}><FileSearch size={17}/>Semantic search</NavLink><NavLink to="/review" className={itemClass}><Files size={17}/>Literature review</NavLink><NavLink to="/assistant" className={itemClass}><Sparkles size={17}/>Assistant</NavLink><NavLink to="/compare" className={itemClass}><LayoutDashboard size={17}/>Compare papers</NavLink><NavLink to="/references" className={itemClass}><BookOpenCheck size={17}/>Citations</NavLink></nav>
+        </div>
+        <div className="sidebar-bottom">
+          <div className="sidebar-note"><span><Sparkles size={15}/> A little progress adds up</span><p>Keep your sources organized as your project grows.</p><Link to="/upload">Add a paper <ArrowUpRight size={14}/></Link></div>
+          <button className="signout-button" onClick={signOut}><LogOut size={16}/>Sign out</button>
+        </div>
+      </aside>
+      <main className="main">
+        <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>ResearchMate</strong></div><div className="topbar-tools"><Link to="/search" className="topbar-search"><Search size={15}/><span>Search papers and ideas</span><ArrowUpRight size={14}/></Link><span className="topbar-note"><i/>Private workspace</span><span className="topbar-avatar" aria-label="ResearchMate account">R</span></div></header>
+        <div className="content"><Routes><Route path="/" element={<Dashboard/>}/><Route path="/library" element={<LibraryPage/>}/><Route path="/collections" element={<CollectionsPage/>}/><Route path="/upload" element={<UploadPage/>}/><Route path="/search" element={<ResearchTool kind="search"/>}/><Route path="/assistant" element={<ResearchTool kind="assistant"/>}/><Route path="/compare" element={<ResearchTool kind="compare"/>}/><Route path="/review" element={<ResearchTool kind="review"/>}/><Route path="/references" element={<CitationsPage/>}/><Route path="*" element={<Dashboard/>}/></Routes></div>
+      </main>
+    </div>:<AuthPage/>}/>
+  </Routes>
 }
 export default App
